@@ -1,0 +1,3 @@
+import {Router} from 'express';import {prisma} from '../index.js';import {auth,allow} from '../middleware.js';const r=Router();r.use(auth,allow('ADMIN','MUNSHI'));
+r.get('/summary',async(req,res,next)=>{try{const [total,delivered,inTransit,pending,freight]=await Promise.all([prisma.consignment.count(),prisma.consignment.count({where:{status:'DELIVERED'}}),prisma.consignment.count({where:{status:'IN_TRANSIT'}}),prisma.consignment.count({where:{status:{in:['PENDING','READY_TO_LOAD']}}}),prisma.consignment.aggregate({_sum:{freight:true,paid:true}})]);res.json({total,delivered,inTransit,pending,freight:freight._sum.freight||0,paid:freight._sum.paid||0})}catch(e){next(e)}});
+export default r;

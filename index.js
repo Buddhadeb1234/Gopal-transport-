@@ -1,0 +1,12 @@
+import 'dotenv/config';
+import express from 'express';import cors from 'cors';import helmet from 'helmet';import rateLimit from 'express-rate-limit';import http from 'http';import {Server} from 'socket.io';import path from 'path';import fs from 'fs';
+import auth from './routes/auth.js';import consignments from './routes/consignments.js';import trips from './routes/trips.js';import accounts from './routes/accounts.js';import reports from './routes/reports.js';import integrations from './routes/integrations.js';import {PrismaClient} from '@prisma/client';
+const app=express(),server=http.createServer(app),io=new Server(server,{cors:{origin:process.env.CLIENT_ORIGIN||'http://localhost:5173',credentials:true}});
+export const prisma=new PrismaClient();export {io};
+const uploadDir=path.resolve(process.env.UPLOAD_DIR||'./uploads');fs.mkdirSync(uploadDir,{recursive:true});
+app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'}}));app.use(cors({origin:process.env.CLIENT_ORIGIN||'http://localhost:5173',credentials:true}));app.use(express.json({limit:'8mb'}));app.use('/uploads',express.static(uploadDir));app.use('/api',rateLimit({windowMs:15*60*1000,max:500}));
+app.get('/api/health',(_,res)=>res.json({ok:true,service:'GOPAL TRANSPORT API'}));
+app.use('/api/auth',auth);app.use('/api/consignments',consignments);app.use('/api/trips',trips);app.use('/api/accounts',accounts);app.use('/api/reports',reports);app.use('/api/integrations',integrations);
+io.on('connection',socket=>socket.emit('system:ready',{at:new Date().toISOString()}));
+app.use((err,req,res,next)=>{console.error(err);res.status(err.status||500).json({error:err.message||'Server error'});});
+const port=Number(process.env.PORT||4000);server.listen(port,()=>console.log(`GOPAL TRANSPORT API running on ${port}`));
